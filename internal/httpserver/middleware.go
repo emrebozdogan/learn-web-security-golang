@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -239,6 +240,50 @@ func clientIPKeyWithTrustedProxies(trustedProxyHops int) func(*http.Request) str
 			}
 		}
 		return clientIPKey(request)
+	}
+}
+
+func checkOrigin(appOrigin string, renderer *templates.Renderer) middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+			if request.Method != http.MethodPost {
+				next.ServeHTTP(responseWriter, request)
+				return
+			}
+			origin := request.Header.Get("Origin")
+			if origin != "" {
+				if origin != appOrigin {
+					if err := httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Invalid Origin", fmt.Sprintf("Origin %q does not match expected origin %q", origin, appOrigin)); err != nil {
+						http.Error(responseWriter, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+					}
+					return
+				}
+				next.ServeHTTP(responseWriter, request)
+				return
+			}
+			referer := request.Header.Get("Referer")
+			if referer != "" {
+				parsedURL, err := url.Parse(referer)
+				if err != nil {
+					if err := httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Invalid Referer", fmt.Sprintf("Referer %q is not a valid URL: %v", referer, err)); err != nil {
+						http.Error(responseWriter, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+					}
+					return
+				}
+				refererOrigin := fmt.Sprintf("%s://%s", parsedURL.Scheme, parsedURL.Host)
+				if refererOrigin != appOrigin {
+					if err := httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Invalid Referer", fmt.Sprintf("Referer origin %q does not match expected origin %q", refererOrigin, appOrigin)); err != nil {
+						http.Error(responseWriter, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+					}
+					return
+				}
+				next.ServeHTTP(responseWriter, request)
+				return
+			}
+			if err := httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Missing Origin and Referer", "Request is missing both Origin and Referer headers"); err != nil {
+				http.Error(responseWriter, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+			}
+		})
 	}
 }
 
