@@ -289,7 +289,8 @@ func checkOrigin(appOrigin string, renderer *templates.Renderer) middleware {
 
 func cspHeader(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
-		responseWriter.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
+		nonceValue := httpx.CSPNonce(request.Context())
+		responseWriter.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'self'; script-src 'self' 'nonce-%s'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'", nonceValue))
 		next.ServeHTTP(responseWriter, request)
 	})
 }
