@@ -9,14 +9,14 @@ import (
 )
 
 type Product struct {
-	ID             int64  `json:"id"`
-	Name           string `json:"name"`
-	Description    string `json:"description"`
-	ImagePath      string `json:"image_path"`
-	PriceCents     int64  `json:"price_cents"`
-	CostCents      int64  `json:"cost_cents"`
-	InventoryCount int64  `json:"inventory_count"`
-	IsActive       bool   `json:"is_active"`
+	ID             int64
+	Name           string
+	Description    string
+	ImagePath      string
+	PriceCents     int64
+	CostCents      int64
+	InventoryCount int64
+	IsActive       bool
 	CreatedAt      string `json:"created_at"`
 }
 
@@ -56,19 +56,6 @@ func (store *Store) SearchProducts(ctx context.Context, query string, maxResults
 	}
 	products := mapProducts(rows)
 	return products, nil
-}
-
-func (store *Store) ListAllProducts(ctx context.Context) ([]Product, error) {
-	rows, err := store.database.QueryContext(ctx, `
-		SELECT id, name, description, image_path, price_cents, cost_cents, inventory_count, is_active, created_at
-		FROM products
-		ORDER BY id
-	`)
-	if err != nil {
-		return nil, fmt.Errorf("list all products: %w", err)
-	}
-	defer rows.Close()
-	return scanProducts(rows)
 }
 
 func (store *Store) FindProduct(ctx context.Context, productID int64) (Product, bool, error) {
