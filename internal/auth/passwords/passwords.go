@@ -12,6 +12,12 @@ import (
 
 const MaxLength = 128
 
+const (
+	memoryKiB   = 19 * 1024
+	iterations  = 2
+	parallelism = 1
+)
+
 func Hash(password string) (string, error) {
 	if utf8.RuneCountInString(password) > MaxLength {
 		return "", fmt.Errorf("password must not exceed %d characters", MaxLength)
@@ -22,12 +28,12 @@ func Hash(password string) (string, error) {
 		return "", fmt.Errorf("failed to generate salt: %v", err)
 	}
 
-	derivedKey := argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+	derivedKey := argon2.IDKey([]byte(password), salt, iterations, memoryKiB, parallelism, 32)
 	result := encodeArgon2idHash(argon2idHash{
 		version:     argon2.Version,
-		memoryKiB:   19 * 1024,
-		iterations:  2,
-		parallelism: 1,
+		memoryKiB:   memoryKiB,
+		iterations:  iterations,
+		parallelism: parallelism,
 		salt:        salt,
 		derivedKey:  derivedKey,
 	})
@@ -56,6 +62,14 @@ func Verify(password, encodedHash string) bool {
 	return subtle.ConstantTimeCompare(derivedKey, hash.derivedKey) == 1
 }
 
-func NeedsRehash(string) bool {
+func NeedsRehash(encodedHash string) bool {
+	if len(encodedHash) == 64 {
+		return true
+	}
+
+	hash, valid := parseArgon2idHash(encodedHash)
+	if !valid || hash.version != argon2.Version || hash.memoryKiB != memoryKiB || hash.iterations != iterations || hash.parallelism != parallelism || len(hash.derivedKey) != 32 {
+		return true
+	}
 	return false
 }
