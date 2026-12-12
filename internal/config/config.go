@@ -123,7 +123,7 @@ func Parse(environment map[string]string, workingDirectory string) (Config, erro
 		return Config{}, err
 	}
 
-	activeEncryptionKeyVersion, encryptionKeys, err := parseOptionalEncryptionKeys(environment)
+	activeEncryptionKeyVersion, encryptionKeys, err := parseEncryptionKeys(environment)
 	if err != nil {
 		return Config{}, err
 	}
@@ -160,12 +160,6 @@ func ParseAttackerLab(environment map[string]string) (AttackerLabConfig, error) 
 	return AttackerLabConfig{Port: port}, nil
 }
 
-func processEnvironment() map[string]string {
-	environment := make(map[string]string)
-
-	return environment
-}
-
 func valueOrDefault(environment map[string]string, name, fallback string) string {
 	if value := environment[name]; value != "" {
 		return value
@@ -198,21 +192,6 @@ func parseDelay(value string) (time.Duration, error) {
 		return 0, errors.New("ACORN_FULFILLMENT_DELAY_MS is too large")
 	}
 	return time.Duration(milliseconds * float64(time.Millisecond)), nil
-}
-
-func parseOptionalEncryptionKeys(environment map[string]string) (string, map[string][32]byte, error) {
-	_, hasActiveVersion := environment[activeEncryptionVersionEnv]
-	hasEncryptionKey := false
-	for name := range environment {
-		if strings.HasPrefix(name, encryptionKeyEnvPrefix) {
-			hasEncryptionKey = true
-			break
-		}
-	}
-	if !hasActiveVersion && !hasEncryptionKey {
-		return "", nil, nil
-	}
-	return parseEncryptionKeys(environment)
 }
 
 func parseEncryptionKeys(environment map[string]string) (string, map[string][32]byte, error) {
