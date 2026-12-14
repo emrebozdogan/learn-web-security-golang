@@ -34,8 +34,8 @@ func (handler *Handler) Webhook(responseWriter http.ResponseWriter, request *htt
 		http.Error(responseWriter, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
-
-	verification := VerifyWebhook(payload)
+	providedKey := request.Header.Get("X-PawPal-Key")
+	verification := VerifyWebhook(providedKey, handler.apiKey, payload)
 	switch verification.Outcome {
 	case WebhookUnauthorized:
 		http.Error(responseWriter, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
