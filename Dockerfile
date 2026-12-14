@@ -16,7 +16,7 @@ COPY --from=build /out/server ./server
 COPY --from=build /out/attackerlab ./attackerlab
 COPY --from=build /src/web ./web
 COPY --from=build /src/attacker-lab/ ./attacker-lab
-COPY --from=build /src/data/uploads/mystery-shack-tax-exemption.pdf ./data/uploads/mystery-shack-tax-exemption.pdf
+COPY --chown=bearly:bearly data/fixtures ./data/fixtures
 RUN chown -R bearly:bearly /app/data
 USER bearly
 CMD ["./server"]
