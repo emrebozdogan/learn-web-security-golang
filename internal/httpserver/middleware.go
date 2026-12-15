@@ -99,10 +99,17 @@ func LoadShedder(_ int, _ int) func(http.Handler) http.Handler {
 	}
 }
 
-func SearchThrottle(_ *templates.Renderer) func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return next
-	}
+func SearchThrottle(renderer *templates.Renderer) func(http.Handler) http.Handler {
+	return fixedWindowRateLimiter(rateLimitOptions{
+		window:  1 * time.Second,
+		maximum: 5,
+		key: func(request *http.Request) string {
+			return "search"
+		},
+		onLimit: func(responseWriter http.ResponseWriter, request *http.Request, state rateLimitState) {
+			httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusTooManyRequests, "Search Is Busy", "Try again shortly.")
+		},
+	})
 }
 
 type rateLimitCounter struct {
