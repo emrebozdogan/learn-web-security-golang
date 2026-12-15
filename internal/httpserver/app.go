@@ -217,6 +217,11 @@ func New(database *sql.DB, logger *logging.Logger, options Options) (*Applicatio
 	dynamicHandler := applyMiddleware(
 		dynamicMux,
 		checkOrigin(options.AppOrigin, renderer),
+		fixedWindowRateLimiter(rateLimitOptions{
+			window:  1 * time.Minute,
+			maximum: 100,
+			key:     clientIPKeyWithTrustedProxies(options.TrustedProxyHops),
+		}),
 	)
 
 	mainMux := http.NewServeMux()
