@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+	"uuid"
 
 	"github.com/bootdotdev/learn-web-security/internal/accounts"
 	"github.com/bootdotdev/learn-web-security/internal/auth/mfa"
@@ -139,6 +140,8 @@ func (handler *authHandler) TOTPLogin(responseWriter http.ResponseWriter, reques
 			"failureReason": "totp code mismatch",
 			"returnTo":      challenge.ReturnTo,
 		})
+		requestID, _ := request.Context().Value(requestIDContextKey).(uuid.UUID)
+		handler.failedLoginAlerts.Record(requestID, clientIPKeyWithTrustedProxies(handler.trustedProxyHops)(request), user.ID)
 		if exhausted {
 			clearTOTPLoginChallengeCookie(responseWriter)
 			http.Redirect(responseWriter, request, verificationRestartLoginPath(challenge.ReturnTo), http.StatusFound)
@@ -298,6 +301,8 @@ func (handler *authHandler) RequestPasswordReset(responseWriter http.ResponseWri
 		handler.internalError(responseWriter, request, err)
 		return
 	}
+	requestID, _ := request.Context().Value(requestIDContextKey).(uuid.UUID)
+	handler.passwordResetAlerts.Record(requestID, clientIPKeyWithTrustedProxies(handler.trustedProxyHops)(request), nullableUserID(user, found))
 	if !found {
 		handler.logAuthenticationEvent(request, "password_reset_request", map[string]any{
 			"email":         email,
@@ -367,6 +372,7 @@ func (handler *authHandler) ResetPassword(responseWriter http.ResponseWriter, re
 		handler.internalError(responseWriter, request, err)
 		return
 	}
+
 	if !userFound {
 		if err := handler.renderPasswordReset(responseWriter, http.StatusNotFound, token, "Account not found", ""); err != nil {
 			handler.internalError(responseWriter, request, err)
