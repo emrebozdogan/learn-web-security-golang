@@ -3,6 +3,7 @@
 package httpserver
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/bootdotdev/learn-web-security/internal/httpx"
 	"github.com/bootdotdev/learn-web-security/internal/logging"
@@ -322,6 +324,19 @@ func checkOrigin(appOrigin string, renderer *templates.Renderer) middleware {
 			}
 		})
 	}
+}
+
+type contextKey string
+
+const requestIDContextKey contextKey = "requestId"
+
+func giveUUID(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+		uuid := uuid.NewV4()
+		request.Header.Del("X-Request-ID")
+		responseWriter.Header().Set("X-Request-ID", uuid.String())
+		next.ServeHTTP(responseWriter, request.WithContext(context.WithValue(request.Context(), requestIDContextKey, uuid)))
+	})
 }
 
 func boolToInt64(value bool) int64 {
