@@ -48,17 +48,17 @@ type AttackerLabConfig struct {
 
 func loadFromEnvironment(workingDirectory string) (map[string]string, error) {
 	envPath := filepath.Join(workingDirectory, ".env")
-
-	if _, err := os.Stat(envPath); err != nil {
+	env := map[string]string{}
+	_, err := os.Stat(envPath)
+	if err == nil {
+		env, err = godotenv.Read(envPath)
+		if err != nil {
+			return map[string]string{}, fmt.Errorf("failed to read .env file: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
 		return map[string]string{}, fmt.Errorf("env file not found at %s: %w", envPath, err)
-	} else if errors.Is(err, os.ErrNotExist) {
-		return map[string]string{}, fmt.Errorf("failed to check .env file: %w", err)
 	}
 
-	env, err := godotenv.Read(envPath)
-	if err != nil {
-		return map[string]string{}, fmt.Errorf("failed to read .env file: %w", err)
-	}
 	for _, entry := range os.Environ() {
 		name, value, found := strings.Cut(entry, "=")
 		if found {
