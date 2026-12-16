@@ -241,6 +241,7 @@ func New(database *sql.DB, logger *logging.Logger, options Options) (*Applicatio
 	dynamicMux.HandleFunc("GET /admin/products/{id}/edit", adminHandler.EditProduct)
 	dynamicMux.Handle("POST /admin/products/{id}", parseForm(options.MaxRequestBodyBytes, renderer)(http.HandlerFunc(adminHandler.UpdateProduct)))
 	dynamicMux.HandleFunc("GET /admin/products/{id}", adminHandler.Product)
+	dynamicMux.HandleFunc("GET /.well-known/security.txt", apiHandler.WellKnownSecirtyTXT)
 	dynamicMux.HandleFunc("/", func(responseWriter http.ResponseWriter, _ *http.Request) {
 		if err := httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusNotFound, "Page Not Found", "We couldn't find the page you requested."); err != nil {
 			http.Error(responseWriter, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)

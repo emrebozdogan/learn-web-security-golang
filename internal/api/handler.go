@@ -1,7 +1,9 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/bootdotdev/learn-web-security/internal/accounts"
 	"github.com/bootdotdev/learn-web-security/internal/auth/sessions"
@@ -54,6 +56,12 @@ func NewHandler(accountStore *accounts.Store, orderStore *orders.Store, productS
 		accountStore: accountStore, orderStore: orderStore, productStore: productStore, apiStore: apiStore,
 		logger: logger, maxProductResults: int64(maxProductResults),
 	}
+}
+
+func (handler *Handler) WellKnownSecirtyTXT(responseWriter http.ResponseWriter, request *http.Request) {
+	expires := time.Now().UTC().Add(180 * 24 * time.Hour).Format(time.RFC3339)
+	responseWriter.Header().Set("Content-Type", "text/plain")
+	_, _ = fmt.Fprintf(responseWriter, "Contact: mailto:security@bearlysecure.example\nPolicy: https://bearlysecure.example/security-policy\nExpires: %s\n", expires)
 }
 
 func (handler *Handler) AccountOrders(responseWriter http.ResponseWriter, request *http.Request) {
